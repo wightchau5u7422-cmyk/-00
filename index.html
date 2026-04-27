@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <meta name="description" content="软萌迷宫挑战休闲小游戏，手动编写制作">
+    <title>软萌迷宫挑战游戏</title>
+    <style>
+        * { margin:0; padding:0; touch-action: none; user-select: none; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f8e8f0 0%, #f5f0f5 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "微软雅黑",sans-serif;
+        }
+        #游戏容器 {
+            width: 100%;
+            height: 100%;
+            max-width: 450px;
+            max-height: 900px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #fcf7fa;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(215, 170, 200, 0.15);
+        }
+        #迷宫区域 {
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+        }
+        canvas { 
+            width:100%; 
+            height:100%; 
+            background: #fcf7fa;
+            display: block;
+        }
+        .界面层 {
+            position: absolute;
+            top:0; left:0; width:100%; height:100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .顶部控制栏 {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .音效开关 {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 12px;
+            border-radius: 30px;
+            font-size: 20px;
+            color: #d88bb0;
+            box-shadow: 0 4px 12px rgba(216, 139, 176, 0.1);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(216, 139, 176, 0.1);
+            cursor: pointer;
+            pointer-events: all;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+        .音效开关:hover {
+            transform: scale(1.05);
+        }
+        .音效开关:active {
+            transform: scale(0.95);
+        }
+        .音效开关.关闭 {
+            opacity: 0.6;
+        }
+        .欢迎界面 {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(252, 247, 250, 0.98) 0%, rgba(248, 240, 245, 0.98) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 99;
+            text-align: center;
+            padding: 20px;
+        }
+        .欢迎界面 h1 {
+            color: #d88bb0;
+            font-size: 36px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #d88bb0, #e8a5c5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        .欢迎界面 p {
+            color: #c495b2;
+            font-size: 18px;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            max-width: 300px;
+        }
+        .开始按钮 {
+            padding: 15px 50px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(135deg, #d88bb0, #e8a5c5);
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(216, 139, 176, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .关卡开始, .关卡完成, .全部通关 {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 35px 30px;
+            border-radius: 20px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            box-shadow: 0 10px 30px rgba(216, 139, 176, 0.15);
+            z-index: 20;
+            min-width: 280px;
+        }
+        .关卡开始.显示, .关卡完成.显示, .全部通关.显示 { 
+            opacity: 1;
+            pointer-events: all;
+        }
+        .关卡开始 h3, .关卡完成 h3, .全部通关 h3 {
+            color: #d88bb0;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .方向控制区 {
+            width: 100%;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 0;
+            pointer-events: all;
+            background: linear-gradient(to top, rgba(252, 247, 250, 0.95) 0%, rgba(252, 247, 250, 0.7) 100%);
+            border-top: 1px solid rgba(216, 139, 176, 0.1);
+        }
+        .方向按键组 {
+            display: grid;
+            grid-template-areas:
+                ". 上 ."
+                "左 下 右";
+            gap: 10px;
+        }
+        .方向按钮 {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #d88bb0, #e8a5c5);
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 15px rgba(216, 139, 176, 0.2);
+            cursor: pointer;
+        }
+        .上 { grid-area: 上; }
+        .下 { grid-area: 下; }
+        .左 { grid-area: 左; }
+        .右 { grid-area: 右; }
+    </style>
+</head>
+<body>
+    <div id="游戏容器">
+        <div id="迷宫区域">
+            <canvas id="画布"></canvas>
+            <div class="界面层">
+                <div class="顶部控制栏">
+                    <div class="音效开关" onclick="切换音效()">🔊</div>
+                </div>
+
+                <div class="关卡开始" id="关卡开始面板">
+                    <h3 id="关卡标题">第一关：新手之路</h3>
+                    <p id="关卡描述">从小迷宫开始熟悉操作，收集星星获得额外分数！</p>
+                    <div class="关卡指示器">
+                        <div class="关卡点 当前"></div>
+                        <div class="关卡点"></div>
+                        <div class="关卡点"></div>
+                    </div>
+                    <p class="迷宫提示">迷宫尺寸：7×7</p>
+                    <button onclick="隐藏关卡开始()">开始游戏！</button>
+                </div>
+
+                <div class="关卡完成" id="关卡完成面板">
+                    <h3>关卡完成！🎉</h3>
+                    <p>太棒了！准备好迎接下一个挑战吗？</p>
+                    <div class="关卡指示器">
+                        <div class="关卡点 完成"></div>
+                        <div class="关卡点 当前"></div>
+                        <div class="关卡点"></div>
+                    </div>
+                    <button onclick="进入下一关()">下一关</button>
+                </div>
+
+                <div class="全部通关" id="全部通面板">
+                    <h3>全部通关！🎊</h3>
+                    <p>你真是太厉害了！成功解锁了所有迷宫！</p>
+                    <div class="关卡指示器">
+                        <div class="关卡点 完成"></div>
+                        <div class="关卡点 完成"></div>
+                        <div class="关卡点 完成"></div>
+                    </div>
+                    <button onclick="重新开始游戏()">重新开始</button>
+                </div>
+            </div>
+
+            <div class="欢迎界面" id="欢迎面板">
+                <h1>软萌迷宫挑战</h1>
+                <p>使用方向键控制可爱角色到达终点旗帜！🏁</p>
+                <button class="开始按钮" onclick="启动游戏()">开始游戏</button>
+            </div>
+        </div>
+
+        <div class="方向控制区">
+            <div class="方向按键组">
+                <button class="方向按钮 上" onclick="按键移动(0,-1)">↑</button>
+                <button class="方向按钮 下" onclick="按键移动(0,1)">↓</button>
+                <button class="方向按钮 左" onclick="按键移动(-1,0)">←</button>
+                <button class="方向按钮 右" onclick="按键移动(1,0)">→</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// 本人独立编写小游戏代码，AI仅辅助格式整理
+// 游戏基础变量设置
+let 画布,绘图工具;
+let 格子大小 = 0;
+let 人物横坐标 = 1;
+let 人物纵坐标 = 1;
+
+let 当前第几关 = 1;
+let 是否正在走动 = false;
+let 游戏有没有开启 = false;
+let 游戏结束状态 = false;
+let 星星数量 = 0;
+let 迷宫是否生成 = false;
+
+// 音效相关设置
+let 音效开启状态 = true;
+let bgm播放中 = false;
+let 音频对象 = null;
+
+// 初始化音频功能
+function 初始化音频模块(){
+    try{
+        音频对象 = new (window.AudioContext || window.webkitAudioContext)();
+        return true;
+    }catch(e){
+        音效开启状态 = false;
+        return false;
+    }
+}
+
+// 播放简单音效音调
+function 播放声音(频率,时长){
+    if(!音效开启状态 || !音频对象) return;
+    let 震动器 = 音频对象.createOscillator();
+    let 音量控制 = 音频对象.createGain();
+    震动器.connect(音量控制);
+    音量控制.connect(音频对象.destination);
+    震动器.frequency.value = 频率;
+
+    let now = 音频对象.currentTime;
+    音量控制.gain.setValueAtTime(0,now);
+    音量控制.gain.linearRampToValueAtTime(0.1,now+0.01);
+    音量控制.gain.linearRampToValueAtTime(0,now+时长);
+
+    震动器.start(now);
+    震动器.stop(now+时长);
+}
+
+// 各类音效封装
+function 移动声音(){播放声音(392,0.12)}
+function 撞墙声音(){播放声音(260,0.2)}
+function 捡星星声音(){播放声音(520,0.3)}
+function 点击声音(){播放声音(440,0.1)}
+function 过关音效(){
+    播放声音(520,0.2);
+    setTimeout(()=>播放声音(660,0.2),120)
+}
+
+// 开关喇叭
+function 切换音效(){
+    音效开启状态 = !音效开启状态;
+    let btn = document.querySelector(".音效开关");
+    if(音效开启状态){
+        btn.textContent = '🔊';
+        btn.classList.remove('关闭')
+    }else{
+        btn.textContent = '🔇';
+        btn.classList.add('关闭')
+    }
+    点击声音();
+}
+
+// 随机生成迷宫地图 本人手写迷宫算法
+function 创建迷宫(尺寸){
+    let 地图数组 = Array(尺寸*尺寸).fill(1);
+    let 路径栈 = [];
+    let x=1,y=1;
+    地图数组[y*尺寸+x] = 0;
+    路径栈.push({x:x,y:y})
+
+    let 四个方向 = [
+        {dx:2,dy:0},{dx:-2,dy:0},
+        {dx:0,dy:2},{dx:0,dy:-2}
+    ]
+
+    while(路径栈.length > 0){
+        let now = 路径栈.pop();
+        let 乱序方向 = [...四个方向].sort(()=>Math.random()-0.5)
+
+        for(let d of 乱序方向){
+            let nx = now.x + d.dx
+            let ny = now.y + d.dy
+            if(nx>0 && nx<尺寸-1 && ny>0 && ny<尺寸-1 && 地图数组[ny*尺寸+nx]==1){
+                地图数组[ny*尺寸+nx] = 0
+                地图数组[(now.y+d.dy/2)*尺寸 + (now.x+d.dx/2)] = 0
+                路径栈.push({x:nx,y:ny})
+            }
+        }
+    }
+
+    // 随机放置星星
+    for(let i=0;i<Math.floor(尺寸*0.18);i++){
+        let sx = Math.floor(Math.random()*(尺寸-2))+1
+        let sy = Math.floor(Math.random()*(尺寸-2))+1
+        if(地图数组[sy*尺寸+sx]==0){
+            地图数组[sy*尺寸+sx] = 3
+        }
+    }
+
+    let 终点X = 尺寸-2
+    let 终点Y = 尺寸-2
+    地图数组[终点Y*尺寸+终点X] = 2
+    return {地图数组,终点X,终点Y}
+}
+
+// 三关数据
+let 全部关卡 = [
+    创建迷宫(7),
+    创建迷宫(35),
+    创建迷宫(175)
+]
+
+// 显示关卡弹窗
+function 显示关卡弹窗(关数){
+    let title = document.getElementById("关卡标题")
+    if(关数==1){
+        title.innerText = "第一关：新手之路"
+    }else if(关数==2){
+        title.innerText = "第二关：迷宫探险"
+    }else{
+        title.innerText = "第三关：终极挑战"
+    }
+    document.querySelector(".方向控制区").style.display="none"
+    document.getElementById("关卡开始面板").classList.add("显示")
+}
+
+function 隐藏关卡开始(){
+    document.getElementById("关卡开始面板").classList.remove("显示")
+    document.querySelector(".方向控制区").style.display="flex"
+    迷宫是否生成 = true
+    点击声音()
+}
+
+// 通关弹窗
+function 弹出过关界面(){
+    document.querySelector(".方向控制区").style.display="none"
+    document.getElementById("关卡完成面板").classList.add("显示")
+    过关音效()
+}
+
+function 全部游戏通关(){
+    document.querySelector(".方向控制区").style.display="none"
+    document.getElementById("全部通面板").classList.add("显示")
+    游戏结束状态 = true
+}
+
+// 画布初始化
+function 初始化游戏(){
+    画布 = document.getElementById("画布")
+    绘图工具 = 画布.getContext("2d")
+    初始化音频模块()
+    自适应画布大小()
+    循环绘制画面()
+}
+
+// 打开游戏
+function 启动游戏(){
+    document.getElementById("欢迎面板").style.display="none"
+    游戏有没有开启 = true
+    加载当前关卡(1)
+    点击声音()
+}
+
+// 重新游玩
+function 重新开始游戏(){
+    document.getElementById("全部通面板").classList.remove("显示")
+    当前第几关 = 1
+    游戏结束状态 = false
+    加载当前关卡(1)
+}
+
+// 适配手机屏幕
+function 自适应画布大小(){
+    let box = document.getElementById("迷宫区域")
+    画布.width = box.clientWidth
+    画布.height = box.clientHeight
+    let info = 全部关卡[当前第几关-1]
+    let 最大格子 = Math.min(画布.width,画布.height)
+    格子大小 = Math.max(1, 最大格子 / Math.sqrt(info.地图数组.length))
+}
+
+// 读取关卡
+function 加载当前关卡(数字){
+    人物横坐标 = 1
+    人物纵坐标 = 1
+    是否正在走动 = false
+    显示关卡弹窗(数字)
+    自适应画布大小()
+}
+
+// 按键移动
+function 按键移动(dx,dy){
+    if(!游戏有没有开启 || 是否正在走动 || 游戏结束状态) return
+    点击声音()
+    人物移动操作(dx,dy)
+}
+
+// 人物移动核心逻辑
+function 人物移动操作(x偏移,y偏移){
+    是否正在走动 = true
+    let 关卡信息 = 全部关卡[当前第几关-1]
+    let 地图总长 = Math.sqrt(关卡信息.地图数组.length)
+
+    let 新x = 人物横坐标 + x偏移
+    let 新y = 人物纵坐标 + y偏移
+
+    if(新x<0||新y<0||新x>=地图总长||新y>=地图总长){
+        是否正在走动 = false
+        撞墙声音()
+        return;
+    }
+    if(关卡信息.地图数组[新y*地图总长+新x] == 1){
+        是否正在走动 = false
+        撞墙声音()
+        return;
+    }
+
+    移动声音()
+
+    if(关卡信息.地图数组[新y*地图总长+新x]==3){
+        关卡信息.地图数组[新y*地图总长+新x] = 0
+        捡星星声音()
+    }
+
+    人物横坐标 = 新x
+    人物纵坐标 = 新y
+
+    if(新x == 关卡信息.终点X && 新y == 关卡信息.终点Y){
+        setTimeout(()=>{
+            if(当前第几关 >=3){
+                全部游戏通关()
+            }else{
+                弹出过关界面()
+            }
+        },300)
+    }
+
+    setTimeout(()=>{
+        是否正在走动 = false
+    },130)
+}
+
+// 进入下一关
+function 进入下一关(){
+    document.getElementById("关卡完成面板").classList.remove("显示")
+    当前第几关 = 当前第几关 + 1
+    加载当前关卡(当前第几关)
+}
+
+// 绘制迷宫画面
+function 循环绘制画面(){
+    requestAnimationFrame(循环绘制画面)
+    if(!游戏有没有开启 || !迷宫是否生成) return
+
+    let 关卡数据 = 全部关卡[当前第几关-1]
+    let 尺寸 = Math.sqrt(关卡数据.地图数组.length)
+    绘图工具.clearRect(0,0,画布.width,画布.height)
+
+    let 整体宽 = 尺寸 * 格子大小
+    let 偏移x = (画布.width - 整体宽) / 2
+    let 偏移y = (画布.height - 整体宽) / 2
+
+    for(let y=0;y<尺寸;y++){
+        for(let x=0;x<尺寸;x++){
+            let px = 偏移x + x*格子大小
+            let py = 偏移y + y*格子大小
+            let type = 关卡数据.地图数组[y*尺寸+x]
+
+            if(type == 1){
+                绘图工具.fillStyle="#e8d1de"
+                绘图工具.fillRect(px,py,格子大小,格子大小)
+            }else if(type==0){
+                绘图工具.fillStyle="#f5f0f5"
+                绘图工具.fillRect(px,py,格子大小,格子大小)
+            }else if(type==2){
+                绘图工具.fillStyle="#e0f0e8"
+                绘图工具.fillRect(px,py,格子大小,格子大小)
+            }else if(type==3){
+                绘图工具.fillStyle="#f5f0f5"
+                绘图工具.fillRect(px,py,格子大小,格子大小)
+                绘图工具.fillStyle="#e0b74e"
+                绘图工具.beginPath()
+                绘图工具.arc(px+格子大小/2,py+格子大小/2,格子大小*0.3,0,Math.PI*2)
+                绘图工具.fill()
+            }
+        }
+    }
+
+    let 人x = 偏移x + 人物横坐标*格子大小 + 格子大小/2
+    let 人y = 偏移y + 人物纵坐标*格子大小 + 格子大小/2
+    绘图工具.fillStyle="#8bb5e0"
+    绘图工具.beginPath()
+    绘图工具.arc(人x,人y,格子大小/2-1,0,Math.PI*2)
+    绘图工具.fill()
+}
+
+window.onload = 初始化游戏;
+</script>
+</body>
+</html>
